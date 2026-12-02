@@ -49,7 +49,8 @@ fun GroupsScreen(
     onSelect: (String) -> Unit,
     onReload: () -> Unit,
     onBack: () -> Unit,
-    onLogout: () -> Unit
+    onLogout: () -> Unit,
+    onGroupCleared: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -62,6 +63,8 @@ fun GroupsScreen(
     var inviteToken by remember { mutableStateOf<String?>(null) }
     var membersFor by remember { mutableStateOf<TravelGroup?>(null) }
     var deleteGroup by remember { mutableStateOf<TravelGroup?>(null) }
+    var deletionContents by remember { mutableStateOf<GroupContents?>(null) }
+    var clearGroup by remember { mutableStateOf<TravelGroup?>(null) }
     var members by remember { mutableStateOf<List<GroupMember>>(emptyList()) }
     var removeMember by remember { mutableStateOf<GroupMember?>(null) }
     var messageMember by remember { mutableStateOf<GroupMember?>(null) }
@@ -158,7 +161,15 @@ fun GroupsScreen(
                                         message = "Zaproszenie jest jednorazowe i ważne przez 7 dni."
                                     }
                                 }) { Icon(Icons.Default.GroupAdd, contentDescription = "Zaproś do grupy") }
-                                TextButton(enabled = !busy, onClick = { deleteGroup = group }) {
+                                TextButton(enabled = !busy, onClick = { clearGroup = group }) {
+                                    Icon(Icons.Default.Refresh, contentDescription = "Wyczyść grupę")
+                                }
+                                TextButton(enabled = !busy, onClick = {
+                                    runAction {
+                                        deletionContents = RetrofitInstance.api.getGroupContents(group.id)
+                                        deleteGroup = group
+                                    }
+                                }) {
                                     Icon(Icons.Default.Delete, contentDescription = "Usuń grupę")
                                 }
                             }
@@ -174,7 +185,12 @@ fun GroupsScreen(
             )
             Button(enabled = !busy && groupName.isNotBlank(), onClick = {
                 runAction {
-                    val group = RetrofitInstance.nonRetryingApi.createGroup(CreateGroupRequest(groupName.trim()))
+                    val group = try {
+                        RetrofitInstance.nonRetryingApi.createGroup(CreateGroupRequest(groupName.trim()))
+                    } catch (e: HttpException) {
+                        if (e.code() == 409) throw IllegalStateException("Nazwa grupy jest już zajęta.", e)
+                        throw e
+                    }
                     groupName = ""
                     onSelect(group.id)
                     onReload()
@@ -262,34 +278,62 @@ fun GroupsScreen(
         )
     }
     deleteGroup?.let { group ->
+        val contents = deletionContents
+        if (contents != null) {
+            GroupDeletionDialog(
+                group = group,
+                contents = contents,
+                busy = busy,
+                error = error,
+                onDismiss = { deleteGroup = null; deletionContents = null },
+                onConfirm = {
+                    runAction {
+                        val response = RetrofitInstance.nonRetryingApi.deleteGroup(group.id, contents.hasData)
+                        if (!response.isSuccessful) {
+                            if (response.code() == 409) {
+                                deleteGroup = null
+                                deletionContents = null
+                                throw IllegalStateException("Zawartość grupy się zmieniła. Sprawdź ją ponownie.")
+                            }
+                            throw HttpException(response)
+                        }
+                        deleteGroup = null
+                        deletionContents = null
+                        membersFor = null
+                        onReload()
+                    }
+                }
+            )
+        }
+    }
+    clearGroup?.let { group ->
         AlertDialog(
-            onDismissRequest = { if (!busy) deleteGroup = null },
-            title = { Text("Usuń grupę") },
+            onDismissRequest = { if (!busy) clearGroup = null },
+            title = { Text("Wyczyść grupę") },
             text = {
                 Column {
-                    Text("Czy na pewno chcesz usunąć grupę „${group.name}” wraz z jej członkami? Tej operacji nie można cofnąć.")
+                    Text("Wyczyścić grupę „${group.name}”? Usunięci zostaną inni członkowie, zaproszenia, zdjęcia innych osób oraz miejsca spoza Twojej listy. Twoje miejsca, ich opisy i Twoje zdjęcia pozostaną w grupie. Konta i wizyty nie zostaną usunięte.")
                     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
             },
             confirmButton = {
                 TextButton(enabled = !busy, onClick = {
                     runAction {
-                        val response = RetrofitInstance.nonRetryingApi.deleteGroup(group.id)
-                        if (!response.isSuccessful) {
-                            throw HttpException(response)
-                        }
-                        deleteGroup = null
+                        RetrofitInstance.nonRetryingApi.clearGroup(group.id)
+                        clearGroup = null
                         membersFor = null
+                        if (group.id == activeGroup) onGroupCleared()
                         onReload()
                     }
                 }) {
-                    Icon(Icons.Default.Delete, contentDescription = "Potwierdź usunięcie grupy")
+                    Icon(Icons.Default.Check, contentDescription = "Potwierdź wyczyszczenie grupy")
                 }
             },
             dismissButton = {
-                TextButton(enabled = !busy, onClick = { deleteGroup = null }) {
+                TextButton(enabled = !busy, onClick = { clearGroup = null }) {
                     Icon(Icons.Default.Close, contentDescription = "Anuluj")
                 }
+
             }
         )
     }
@@ -345,4 +389,42 @@ fun GroupsScreen(
             } }
         )
     }
+}
+
+@Composable
+internal fun GroupDeletionDialog(
+    group: TravelGroup,
+    contents: GroupContents,
+    busy: Boolean,
+    error: String?,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    var finalConfirmation by remember(group.id) { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(if (finalConfirmation) "Ostateczne potwierdzenie" else "Usuwanie grupy") },
+        text = {
+            Column {
+                if (contents.hasData) {
+                    Text("Grupa „${group.name}” zawiera: miejsc ${contents.places}, zdjęć ${contents.images}, innych członków ${contents.members}, aktywnych zaproszeń ${contents.invitations}.")
+                } else {
+                    Text("Grupa „${group.name}” nie zawiera miejsc, zdjęć, innych członków ani aktywnych zaproszeń.")
+                }
+                Text("Usunięcie jest nieodwracalne. Konta, publiczne miejsca i prywatne wizyty pozostaną.")
+                if (finalConfirmation) Text("Czy na pewno trwale usunąć grupę i jej dane?")
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = !busy, onClick = {
+                if (contents.hasData && !finalConfirmation) finalConfirmation = true else onConfirm()
+            }) {
+                Text(if (contents.hasData && !finalConfirmation) "Dalej" else "Usuń grupę")
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !busy, onClick = onDismiss) { Text("Anuluj") }
+        }
+    )
 }

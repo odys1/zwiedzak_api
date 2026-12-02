@@ -10,6 +10,9 @@ import com.zwiedzak.data.model.RegistrationResponse
 import com.zwiedzak.data.model.ResendRegistrationRequest
 import com.zwiedzak.data.model.VerifyRegistrationRequest
 import com.zwiedzak.data.model.CategoriesResponse
+import com.zwiedzak.data.model.CategoryNameRequest
+import com.zwiedzak.data.model.CurrentUserResponse
+import com.zwiedzak.data.model.PlaceCategory
 import com.zwiedzak.data.model.CreatePlaceRequest
 import com.zwiedzak.data.model.SubmitRatingRequest
 import com.zwiedzak.data.model.UpdateVisitStatusRequest
@@ -23,6 +26,7 @@ import com.zwiedzak.data.model.InvitationPreview
 import com.zwiedzak.data.model.AcceptedInvitation
 import com.zwiedzak.data.model.GroupMessageRequest
 import com.zwiedzak.data.model.GroupActionResponse
+import com.zwiedzak.data.model.GroupContents
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
@@ -46,7 +50,15 @@ interface ApiService {
     suspend fun createGroup(@Body request: CreateGroupRequest): TravelGroup
 
     @DELETE("api/v1/groups/{id}")
-    suspend fun deleteGroup(@Path("id") id: String): Response<Unit>
+    suspend fun deleteGroup(
+        @Path("id") id: String, @Query("confirmNonEmpty") confirmNonEmpty: Boolean = false
+    ): Response<Unit>
+
+    @GET("api/v1/groups/{id}/contents")
+    suspend fun getGroupContents(@Path("id") id: String): GroupContents
+
+    @POST("api/v1/groups/{id}/clear")
+    suspend fun clearGroup(@Path("id") id: String): GroupActionResponse
 
     @GET("api/v1/groups/{id}/members")
     suspend fun getGroupMembers(@Path("id") id: String): GroupMembersResponse
@@ -70,6 +82,18 @@ interface ApiService {
 
     @GET("api/v1/categories")
     suspend fun getCategories(): CategoriesResponse
+
+    @GET("api/v1/me")
+    suspend fun getCurrentUser(): CurrentUserResponse
+
+    @POST("api/v1/admin/categories")
+    suspend fun createCategory(@Body request: CategoryNameRequest): PlaceCategory
+
+    @PATCH("api/v1/admin/categories/{code}")
+    suspend fun renameCategory(@Path("code") code: String, @Body request: CategoryNameRequest): PlaceCategory
+
+    @DELETE("api/v1/admin/categories/{code}")
+    suspend fun deleteCategory(@Path("code") code: String): Response<Unit>
 
     @POST("api/v1/auth/register")
     suspend fun register(

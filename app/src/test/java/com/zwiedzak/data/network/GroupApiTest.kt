@@ -15,9 +15,11 @@ class GroupApiTest {
     fun deleteGroupUsesGroupResourceEndpoint() = runBlocking {
         var method: String? = null
         var path: String? = null
+        var confirmation: String? = null
         val client = OkHttpClient.Builder().addInterceptor { chain ->
             method = chain.request().method
             path = chain.request().url.encodedPath
+            confirmation = chain.request().url.queryParameter("confirmNonEmpty")
             Response.Builder()
                 .request(chain.request())
                 .protocol(Protocol.HTTP_1_1)
@@ -33,10 +35,11 @@ class GroupApiTest {
             .build()
             .create(ApiService::class.java)
 
-        val response = api.deleteGroup("group-id")
+        val response = api.deleteGroup("group-id", true)
 
         assertEquals(204, response.code())
         assertEquals("DELETE", method)
         assertEquals("/api/v1/groups/group-id", path)
+        assertEquals("true", confirmation)
     }
 }

@@ -14,6 +14,9 @@ data class CategoriesResponse(
     val items: List<PlaceCategory>
 )
 
+data class CategoryNameRequest(val name: String)
+data class CurrentUserResponse(val role: String)
+
 data class CreatePlaceRequest(
     @SerializedName("name")
     val name: String,

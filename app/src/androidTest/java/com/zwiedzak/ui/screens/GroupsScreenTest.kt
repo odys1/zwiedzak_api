@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.zwiedzak.data.model.TravelGroup
+import com.zwiedzak.data.model.GroupContents
 import com.zwiedzak.ui.theme.ZwiedzakTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -44,7 +45,7 @@ class GroupsScreenTest {
     }
 
     @Test
-    fun onlyGroupOwnerCanOpenGroupDeletionConfirmation() {
+    fun onlyGroupOwnerHasGroupManagementButtons() {
         compose.setContent {
             ZwiedzakTheme {
                 GroupsScreen(
@@ -55,10 +56,39 @@ class GroupsScreenTest {
         }
 
         compose.onNodeWithContentDescription("Usuń grupę").assertIsDisplayed()
-        compose.onNodeWithContentDescription("Usuń grupę").performClick()
-        compose.onNodeWithText("Czy na pewno chcesz usunąć grupę „Grupa A” wraz z jej członkami? Tej operacji nie można cofnąć.")
-            .assertIsDisplayed()
-        compose.onNodeWithContentDescription("Anuluj").performClick()
-        compose.onNodeWithText("Usuń grupę").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Wyczyść grupę").assertIsDisplayed()
+    }
+
+    @Test
+    fun nonemptyGroupRequiresTwoConfirmations() {
+        var confirmed = false
+        compose.setContent {
+            ZwiedzakTheme {
+                GroupDeletionDialog(
+                    TravelGroup("a", "Grupa A", true), GroupContents(1, 2, 1, 0, true),
+                    false, null, {}, { confirmed = true }
+                )
+            }
+        }
+        compose.onNodeWithText("Dalej").performClick()
+        assertEquals(false, confirmed)
+        compose.onNodeWithText("Ostateczne potwierdzenie").assertIsDisplayed()
+        compose.onNodeWithText("Usuń grupę").performClick()
+        assertEquals(true, confirmed)
+    }
+
+    @Test
+    fun emptyGroupRequiresOneConfirmation() {
+        var confirmed = false
+        compose.setContent {
+            ZwiedzakTheme {
+                GroupDeletionDialog(
+                    TravelGroup("a", "Grupa A", true), GroupContents(0, 0, 0, 0, false),
+                    false, null, {}, { confirmed = true }
+                )
+            }
+        }
+        compose.onNodeWithText("Usuń grupę").performClick()
+        assertEquals(true, confirmed)
     }
 }

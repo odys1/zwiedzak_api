@@ -2,6 +2,9 @@ package com.zwiedzak.data.model
 
 data class TravelGroup(val id: String, val name: String, val isOwner: Boolean)
 data class GroupsResponse(val items: List<TravelGroup>)
+data class GroupContents(
+    val members: Int, val places: Int, val images: Int, val invitations: Int, val hasData: Boolean
+)
 data class CreateGroupRequest(val name: String)
 data class GroupMember(val id: String, val email: String, val isOwner: Boolean)
 data class GroupMembersResponse(val items: List<GroupMember>)

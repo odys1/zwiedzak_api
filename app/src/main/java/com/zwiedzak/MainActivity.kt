@@ -274,7 +274,11 @@ fun ZwiedzakApp(
             onSelect = { tokenManager.setActiveGroup(it) },
             onReload = { groupsReload++ },
             onBack = { showGroups = false },
-            onLogout = { authViewModel.logout(context); showGroups = false }
+            onLogout = { authViewModel.logout(context); showGroups = false },
+            onGroupCleared = {
+                viewModel.clearSessionPlaces()
+                viewModel.fetchLocationAndPlaces(context, radiusKm * 1000)
+            }
         )
         selectedPlace != null -> PlaceDetailScreen(
             place = selectedPlace!!,

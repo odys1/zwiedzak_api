@@ -38,6 +38,7 @@ import com.zwiedzak.data.model.VisitStatus
 import com.zwiedzak.ui.PlaceActionState
 import com.zwiedzak.ui.PlaceDetailsState
 import com.zwiedzak.ui.PlaceActionsViewModel
+import com.zwiedzak.ui.CategoriesState
 import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -165,6 +166,8 @@ fun PlaceDetailScreen(
             detailsLoaded = detailsLoaded,
             detailsState = detailsState,
             actionState = actionState,
+            categoryName = (categoriesState as? CategoriesState.Success)?.items
+                ?.firstOrNull { it.code == displayedPlace.category }?.name,
             onEdit = { placeActionsViewModel.clearState(); showEditForm = true },
             modifier = Modifier.padding(paddingValues)
         )
@@ -179,7 +182,8 @@ internal fun PlaceDetailContent(
     detailsState: PlaceDetailsState,
     actionState: PlaceActionState,
     onEdit: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    categoryName: String? = null
 ) {
     val context = LocalContext.current
     Column(
@@ -264,7 +268,7 @@ internal fun PlaceDetailContent(
                 }
 
                 displayedPlace.category?.let { category ->
-                    Text("Kategoria: $category", style = MaterialTheme.typography.bodyMedium)
+                    Text("Kategoria: ${categoryName ?: category}", style = MaterialTheme.typography.bodyMedium)
                 }
             }
         }

@@ -12,15 +12,21 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Hotel
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Map
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
@@ -33,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -45,10 +52,33 @@ import com.zwiedzak.ui.NearbyPlacesViewModel
 import com.zwiedzak.ui.NearbyUiState
 import com.zwiedzak.ui.PlaceActionState
 import com.zwiedzak.ui.PlaceActionsViewModel
+import com.zwiedzak.ui.CategoriesState
 import com.zwiedzak.ui.auth.AuthState
 import com.zwiedzak.ui.auth.AuthViewModel
+import kotlinx.coroutines.CancellationException
 import java.util.Locale
 import java.text.Collator
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun HomeFilterChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    icon: ImageVector,
+    label: String
+) {
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        tooltip = { PlainTooltip { Text(label) } },
+        state = rememberTooltipState()
+    ) {
+        FilterChip(
+            selected = selected,
+            onClick = onClick,
+            label = { Icon(icon, contentDescription = label) }
+        )
+    }
+}
 
 private enum class VisitFilter {
     ALL,
@@ -79,6 +109,10 @@ fun NearbyPlacesScreen(
 
     var showServerDialog by remember { mutableStateOf(false) }
     var showProfileDialog by remember { mutableStateOf(false) }
+    var showCategoriesDialog by remember { mutableStateOf(false) }
+    var accountRole by remember { mutableStateOf<String?>(null) }
+    var roleError by remember { mutableStateOf<String?>(null) }
+    var roleRetry by remember { mutableIntStateOf(0) }
     var showAddPlaceDialog by remember { mutableStateOf(false) }
     var creationWarning by rememberSaveable { mutableStateOf<String?>(null) }
     var nameQuery by rememberSaveable { mutableStateOf("") }
@@ -96,6 +130,29 @@ fun NearbyPlacesScreen(
     var appliedFilterFood by rememberSaveable { mutableStateOf(false) }
     var appliedFilterLodging by rememberSaveable { mutableStateOf(false) }
     val isAuthenticated = authState is AuthState.Authenticated
+    LaunchedEffect(isAuthenticated) {
+        placeActionsViewModel.loadCategories()
+    }
+    LaunchedEffect(showProfileDialog, authState, roleRetry) {
+        if (showProfileDialog && authState is AuthState.Authenticated) {
+            accountRole = null
+            roleError = null
+            try {
+                val role = RetrofitInstance.api.getCurrentUser().role
+                if (role == "admin" || role == "user") {
+                    accountRole = role
+                } else {
+                    roleError = "Serwer zwrócił nieznaną rolę konta."
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                roleError = "Nie udało się sprawdzić uprawnień: ${e.localizedMessage ?: "nieznany błąd"}"
+            }
+        } else {
+            accountRole = null
+        }
+    }
     val appliedVisitedQuery = when {
         !isAuthenticated -> null
         appliedVisitFilter == VisitFilter.VISITED -> true
@@ -471,14 +528,15 @@ fun NearbyPlacesScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             item {
-                                FilterChip(
+                                HomeFilterChip(
                                     selected = visitFilter == VisitFilter.ALL,
                                     onClick = { visitFilter = VisitFilter.ALL },
-                                    label = { Text("Wszystkie") }
+                                    icon = Icons.AutoMirrored.Filled.List,
+                                    label = "Wszystkie"
                                 )
                             }
                             item {
-                                FilterChip(
+                                HomeFilterChip(
                                     selected = visitFilter == VisitFilter.VISITED,
                                     onClick = {
                                         if (!isAuthenticated) {
@@ -491,11 +549,12 @@ fun NearbyPlacesScreen(
                                             }
                                         }
                                     },
-                                    label = { Text("Odwiedzone") }
+                                    icon = Icons.Default.CheckCircle,
+                                    label = "Odwiedzone"
                                 )
                             }
                             item {
-                                FilterChip(
+                                HomeFilterChip(
                                     selected = visitFilter == VisitFilter.NOT_VISITED,
                                     onClick = {
                                         if (!isAuthenticated) {
@@ -508,7 +567,8 @@ fun NearbyPlacesScreen(
                                             }
                                         }
                                     },
-                                    label = { Text("Nieodwiedzone") }
+                                    icon = Icons.Default.RadioButtonUnchecked,
+                                    label = "Nieodwiedzone"
                                 )
                             }
                         }
@@ -521,26 +581,29 @@ fun NearbyPlacesScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             item {
-                                FilterChip(
+                                HomeFilterChip(
                                     selected = filterMine,
                                     onClick = {
                                         if (isAuthenticated) filterMine = !filterMine else onAuthClick()
                                     },
-                                    label = { Text("Tylko moje") }
+                                    icon = Icons.Default.Person,
+                                    label = "Tylko moje"
                                 )
                             }
                             item {
-                                FilterChip(
+                                HomeFilterChip(
                                     selected = filterLodging,
                                     onClick = { filterLodging = !filterLodging },
-                                    label = { Text("Hotel") }
+                                    icon = Icons.Default.Hotel,
+                                    label = "Hotel"
                                 )
                             }
                             item {
-                                FilterChip(
+                                HomeFilterChip(
                                     selected = filterFood,
                                     onClick = { filterFood = !filterFood },
-                                    label = { Text("Restauracja") }
+                                    icon = Icons.Default.Restaurant,
+                                    label = "Restauracja"
                                 )
                             }
                         }
@@ -635,6 +698,8 @@ fun NearbyPlacesScreen(
                                 items(filteredPlaces, key = { it.id }) { place ->
                                     PlaceCard(
                                         place = place,
+                                        categoryName = (categoriesState as? CategoriesState.Success)?.items
+                                            ?.firstOrNull { it.code == place.category }?.name,
                                         onClick = { onPlaceClick(place) }
                                     )
                                 }
@@ -655,10 +720,24 @@ fun NearbyPlacesScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Zalogowany e-mail:", style = MaterialTheme.typography.labelMedium)
                     Text(email, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+                    if (accountRole == "admin") {
+                        Text("Administrator")
+                        TextButton(onClick = {
+                            showProfileDialog = false
+                            showCategoriesDialog = true
+                        }) { Text("Zarządzaj kategoriami") }
+                    } else if (accountRole == "user") {
+                        Text("Użytkownik")
+                    }
+                    roleError?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error)
+                        TextButton(onClick = { roleRetry++ }) { Text("Ponów") }
+                    }
                     Text("Twoje konto umożliwia ocenianie miejsc, dodawanie zdjęć oraz zapisywanie do własnej listy.", style = MaterialTheme.typography.bodySmall)
                     TextButton(onClick = { showProfileDialog = false; onGroupsClick() }) {
                         Icon(Icons.Default.Group, contentDescription = "Moje grupy")
                     }
+
                 }
             },
             confirmButton = {
@@ -680,6 +759,14 @@ fun NearbyPlacesScreen(
                     Icon(Icons.Default.Close, contentDescription = "Zamknij")
                 }
             }
+        )
+    }
+
+    if (showCategoriesDialog && isAuthenticated) {
+        CategoryManagementDialog(
+            categoriesState = categoriesState,
+            onRefresh = placeActionsViewModel::loadCategories,
+            onDismiss = { showCategoriesDialog = false }
         )
     }
 
@@ -735,7 +822,8 @@ fun NearbyPlacesScreen(
 @Composable
 fun PlaceCard(
     place: Place,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    categoryName: String? = null
 ) {
     Card(
         modifier = Modifier
@@ -833,7 +921,7 @@ fun PlaceCard(
                 ) {
                     place.category?.let { cat ->
                         Text(
-                            text = cat,
+                            text = categoryName ?: cat,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.secondary
                         )
