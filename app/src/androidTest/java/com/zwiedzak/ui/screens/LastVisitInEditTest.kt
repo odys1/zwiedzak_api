@@ -1,9 +1,8 @@
 package com.zwiedzak.ui.screens
 
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
@@ -67,9 +66,9 @@ class LastVisitInEditTest {
                 onRecordVisit = { records++ }
             )
         }
-        compose.onNodeWithText("Zapisz kolejną wizytę").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Zapisz kolejną wizytę").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(0, records) }
-        compose.onNode(hasText("Kontynuuj") and hasClickAction()).performClick()
+        compose.onNodeWithContentDescription("Kontynuuj").performClick()
         compose.runOnIdle { assertEquals(1, records) }
     }
 

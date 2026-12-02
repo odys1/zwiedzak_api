@@ -7,8 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -78,10 +76,10 @@ class PlacePhotoGalleryTest {
             }
         }
 
-        compose.onNodeWithText("Anuluj").performClick()
+        compose.onNodeWithContentDescription("Anuluj").performClick()
         assertEquals(0, confirmed)
         compose.runOnIdle { showing = true }
-        compose.onNode(hasText("Dodaj zdjęcie") and hasClickAction()).performClick()
+        compose.onNodeWithContentDescription("Dodaj zdjęcie").performClick()
         compose.runOnIdle { assertEquals(1, confirmed) }
     }
 }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -116,10 +117,14 @@ internal fun ConfirmAddPhotoDialog(onConfirm: () -> Unit, onDismiss: () -> Unit)
         title = { Text("Dodaj zdjęcie") },
         text = { Text("Czy na pewno chcesz dodać wybrane zdjęcie? Będzie widoczne tylko dla Ciebie.") },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text("Dodaj zdjęcie") }
+            TextButton(onClick = onConfirm) {
+                Icon(Icons.Default.PhotoLibrary, contentDescription = "Dodaj zdjęcie")
+            }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Anuluj") }
+            TextButton(onClick = onDismiss) {
+                Icon(Icons.Default.Close, contentDescription = "Anuluj")
+            }
         }
     )
 }

@@ -8,6 +8,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,15 +32,18 @@ internal fun PlaceRemoteImage(
 ) {
     val context = LocalContext.current
     val target = resolvePlaceImage(RetrofitInstance.getBaseUrl(), url)
-    val token = AuthTokenManager.getInstance(context).getToken()
-    var failed by remember(url, token) { mutableStateOf(false) }
-    val request = remember(target, token) {
+    val tokenManager = AuthTokenManager.getInstance(context)
+    val token = tokenManager.getToken()
+    val groupId by tokenManager.activeGroup.collectAsState()
+    var failed by remember(url, token, groupId) { mutableStateOf(false) }
+    val request = remember(target, token, groupId) {
         target?.let {
             ImageRequest.Builder(context)
                 .data(it.url)
                 .apply {
                     if (it.requiresAuth) {
                         token?.let { accessToken -> setHeader("Authorization", "Bearer $accessToken") }
+                        groupId?.let { setHeader("X-Group-Id", it) }
                         memoryCachePolicy(CachePolicy.DISABLED)
                         diskCachePolicy(CachePolicy.DISABLED)
                     }

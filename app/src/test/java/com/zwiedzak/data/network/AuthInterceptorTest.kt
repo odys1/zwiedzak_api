@@ -10,14 +10,24 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AuthInterceptorTest {
     private class FakeSession : SessionAccess {
         var current: TokenSnapshot? = TokenSnapshot("old-token", 1)
         var expirations = 0
+        var group: String? = "group-a"
+        var deniedGroups = mutableListOf<String>()
 
         override fun tokenSnapshot(): TokenSnapshot? = current
+        override fun activeGroupId(): String? = group
+        override fun groupAccessDenied(snapshot: TokenSnapshot, groupId: String) {
+            if (current == snapshot && group == groupId) {
+                deniedGroups.add(groupId)
+                group = null
+            }
+        }
         override fun expireIfCurrent(snapshot: TokenSnapshot) {
             if (current == snapshot) {
                 current = null
@@ -79,6 +89,52 @@ class AuthInterceptorTest {
         client.newCall(Request.Builder().url("http://localhost/protected").build()).execute().close()
         assertEquals(TokenSnapshot("new-token", 2), session.current)
         assertEquals(0, session.expirations)
+    }
+
+    @Test
+    fun groupHeaderIsRestrictedToAuthenticatedPlaceRequests() {
+        val session = FakeSession()
+        val client = client(session) { request ->
+            when (request.url.encodedPath) {
+                "/api/v1/places/nearby" -> assertEquals("group-a", request.header("X-Group-Id"))
+                else -> assertNull(request.header("X-Group-Id"))
+            }
+            200
+        }
+        client.newCall(Request.Builder().url("http://localhost/api/v1/places/nearby").build()).execute().close()
+        client.newCall(Request.Builder().url("http://localhost/api/v1/groups").build()).execute().close()
+        client.newCall(Request.Builder().url("http://localhost/login").build()).execute().close()
+    }
+
+    @Test
+    fun groupAccessDenialDoesNotClearANewlySelectedGroup() {
+        val session = FakeSession()
+        val client = OkHttpClient.Builder()
+            .addInterceptor(AuthInterceptor({ session }, { false }, { false }))
+            .addInterceptor { chain ->
+                session.group = "group-b"
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(403).message("test")
+                    .body("""{"error":"GROUP_ACCESS_DENIED"}""".toResponseBody()).build()
+            }.build()
+        client.newCall(Request.Builder().url("http://localhost/api/v1/places/123").build()).execute().close()
+        assertEquals("group-b", session.group)
+        assertTrue(session.deniedGroups.isEmpty())
+    }
+
+    @Test
+    fun groupAccessDenialClearsOnlyTheDeniedGroup() {
+        val session = FakeSession()
+        val client = OkHttpClient.Builder()
+            .addInterceptor(AuthInterceptor({ session }, { false }, { false }))
+            .addInterceptor { chain ->
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(403).message("test")
+                    .body("""{"error":"GROUP_ACCESS_DENIED"}""".toResponseBody()).build()
+            }.build()
+        client.newCall(Request.Builder().url("http://localhost/api/v1/places/123").build()).execute().close()
+        assertNull(session.group)
+        assertEquals(listOf("group-a"), session.deniedGroups)
     }
 
     private fun client(session: FakeSession, reply: (Request) -> Int): OkHttpClient =

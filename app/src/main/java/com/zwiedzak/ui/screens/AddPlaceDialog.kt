@@ -16,9 +16,16 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.PhotoLibrary
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -208,7 +215,7 @@ fun AddPlaceDialog(
                     is CategoriesState.Error -> {
                         Text(state.message, color = MaterialTheme.colorScheme.error)
                         TextButton(onClick = onRetryCategories) {
-                            Text("Spróbuj ponownie")
+                            Icon(Icons.Default.Refresh, contentDescription = "Ponów pobieranie kategorii")
                         }
                     }
                     is CategoriesState.Success -> {
@@ -364,8 +371,7 @@ fun AddPlaceDialog(
                     enabled = canEdit && parsedLatitude != null && parsedLatitude in -90.0..90.0 &&
                         parsedLongitude != null && parsedLongitude in -180.0..180.0
                 ) {
-                    Icon(Icons.Default.Map, contentDescription = null)
-                    Text("Wybierz położenie na mapie")
+                    Icon(Icons.Default.Map, contentDescription = "Wybierz położenie na mapie")
                 }
                 OutlinedTextField(
                     value = address,
@@ -421,7 +427,9 @@ fun AddPlaceDialog(
                         TextButton(
                             onClick = { pendingAction = EditExtraAction.RECORD_VISIT },
                             enabled = actionState !is PlaceActionState.Loading
-                        ) { Text("Zapisz kolejną wizytę") }
+                        ) {
+                            Icon(Icons.Default.History, contentDescription = "Zapisz kolejną wizytę")
+                        }
                     }
                     if (onRatePlace != null) {
                         Text("Oceń miejsce", style = MaterialTheme.typography.titleSmall)
@@ -443,7 +451,7 @@ fun AddPlaceDialog(
                         TextButton(
                             onClick = { pendingAction = EditExtraAction.RATE },
                             enabled = selectedRating in 1..5 && actionState !is PlaceActionState.Loading
-                        ) { Text("Zapisz ocenę") }
+                        ) { Icon(Icons.Default.Check, contentDescription = "Zapisz ocenę") }
                     }
                 }
                 if (editPlace != null && isAuthenticated) {
@@ -451,7 +459,9 @@ fun AddPlaceDialog(
                         VisitHistoryState.Loading -> Text("Pobieranie historii wizyt...")
                         is VisitHistoryState.Error -> {
                             Text(history.message, color = MaterialTheme.colorScheme.error)
-                            TextButton(onClick = onRetryHistory) { Text("Ponów pobieranie historii") }
+                            TextButton(onClick = onRetryHistory) {
+                                Icon(Icons.Default.Refresh, contentDescription = "Ponów pobieranie historii")
+                            }
                         }
                         is VisitHistoryState.Success -> {
                             ExposedDropdownMenuBox(expanded = historyExpanded, onExpandedChange = { historyExpanded = it }) {
@@ -478,7 +488,9 @@ fun AddPlaceDialog(
                     }
                 }
                 if (editPlace != null && !isAuthenticated) {
-                    TextButton(onClick = onAuthClick) { Text("Zaloguj się, aby zapisać status wizyty") }
+                    TextButton(onClick = onAuthClick) {
+                        Icon(Icons.Default.Lock, contentDescription = "Zaloguj się, aby zapisać status wizyty")
+                    }
                 }
                 if (editPlace != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -532,13 +544,23 @@ fun AddPlaceDialog(
                     }
                 }
             ) {
-                Text(when {
+                val description = when {
                     actionState is PlaceActionState.EditConflict -> "Potwierdź i zapisz"
                     actionState is PlaceActionState.EditUncertain -> "Zapisz ponownie"
-                    matchingConflict -> "Sprawdź podobne"
+                    matchingConflict -> "Sprawdź podobne miejsca"
                     editPlace != null -> "Zapisz"
                     else -> "Dodaj"
-                })
+                }
+                Icon(
+                    imageVector = when {
+                        actionState is PlaceActionState.EditConflict -> Icons.Default.Check
+                        actionState is PlaceActionState.EditUncertain -> Icons.Default.Refresh
+                        matchingConflict -> Icons.Default.Search
+                        editPlace != null -> Icons.Default.Save
+                        else -> Icons.Default.Add
+                    },
+                    contentDescription = description
+                )
             }
 
         },
@@ -550,7 +572,7 @@ fun AddPlaceDialog(
                 },
                 enabled = actionState !is PlaceActionState.Loading
             ) {
-                Text("Anuluj")
+                Icon(Icons.Default.Close, contentDescription = "Anuluj")
             }
         }
     )
@@ -584,11 +606,13 @@ fun AddPlaceDialog(
             },
             confirmButton = {
                 TextButton(onClick = { showDuplicateConfirmation = false; submit(true) }) {
-                    Text("To inne miejsce")
+                    Icon(Icons.Default.Check, contentDescription = "To inne miejsce")
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDuplicateConfirmation = false }) { Text("Wróć") }
+                TextButton(onClick = { showDuplicateConfirmation = false }) {
+                    Icon(Icons.Default.Close, contentDescription = "Wróć")
+                }
             }
         )
     }
@@ -603,9 +627,11 @@ fun AddPlaceDialog(
                     pendingAction = null
                     if (action == EditExtraAction.RECORD_VISIT) onRecordVisit?.invoke()
                     else onRatePlace?.invoke(selectedRating)
-                }) { Text("Kontynuuj") }
+                }) { Icon(Icons.Default.Check, contentDescription = "Kontynuuj") }
             },
-            dismissButton = { TextButton(onClick = { pendingAction = null }) { Text("Anuluj") } }
+            dismissButton = { TextButton(onClick = { pendingAction = null }) {
+                Icon(Icons.Default.Close, contentDescription = "Anuluj")
+            } }
         )
     }
 
@@ -738,12 +764,12 @@ private fun PlaceLocationPickerDialog(
         },
         confirmButton = {
             Button(onClick = { onConfirm(selectedLatitude, selectedLongitude) }) {
-                Text("Zapisz położenie")
+                Icon(Icons.Default.Check, contentDescription = "Zapisz położenie")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Anuluj")
+                Icon(Icons.Default.Close, contentDescription = "Anuluj")
             }
         }
     )

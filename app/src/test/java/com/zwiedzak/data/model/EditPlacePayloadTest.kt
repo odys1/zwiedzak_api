@@ -36,13 +36,14 @@ class EditPlacePayloadTest {
     }
 
     @Test
-    fun uncheckingVisitedSendsPlannedAndUnchangedFormStillAddsToMyList() {
+    fun uncheckingVisitedSendsPlannedAndUnchangedFormAddsToGroupWithoutOverwritingName() {
         val original = place.copy(visitStatus = "avoid")
         val unchecked = editPlacePayload(original, request.copy(visited = false))
         assertFalse(unchecked.get("visited").asBoolean)
         val same = editPlacePayload(original, request.copy(address = "Adres", description = "Opis"))
         assertEquals(1, same.size())
-        assertEquals("Zamek", same.get("name").asString)
+        assertTrue(same.get("addToGroup").asBoolean)
+        assertFalse(same.has("name"))
         assertFalse(same.has("visited"))
     }
 

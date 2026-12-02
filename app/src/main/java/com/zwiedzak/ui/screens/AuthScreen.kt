@@ -9,6 +9,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -196,7 +200,10 @@ fun AuthScreen(
                                     )
                                     Spacer(modifier = Modifier.height(12.dp))
                                     Button(onClick = onBackClick) {
-                                        Text("Powrót do aplikacji")
+                                        Icon(
+                                            Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription = "Powrót do aplikacji"
+                                        )
                                     }
                                 }
                             }
@@ -221,7 +228,10 @@ fun AuthScreen(
                                         color = MaterialTheme.colorScheme.onPrimary
                                     )
                                 } else {
-                                    Text(if (isLoginTab) "Zaloguj się" else "Zarejestruj się")
+                                    Icon(
+                                        if (isLoginTab) Icons.Default.Lock else Icons.Default.Add,
+                                        contentDescription = if (isLoginTab) "Zaloguj się" else "Zarejestruj się"
+                                    )
                                 }
                             }
                         }
@@ -276,13 +286,20 @@ private fun RegistrationVerification(
         if (state.loading) {
             CircularProgressIndicator(modifier = Modifier.size(24.dp))
         } else {
-            Text("Potwierdź kod")
+            Icon(Icons.Default.Check, contentDescription = "Potwierdź kod")
         }
     }
     TextButton(onClick = onResend, enabled = !state.loading && remainingSeconds == 0L) {
-        Text(if (remainingSeconds > 0) "Wyślij kod ponownie za ${remainingSeconds} s" else "Wyślij kod ponownie")
+        Icon(
+            Icons.Default.Refresh,
+            contentDescription = if (remainingSeconds > 0) {
+                "Wyślij kod ponownie za ${remainingSeconds} s"
+            } else {
+                "Wyślij kod ponownie"
+            }
+        )
     }
     TextButton(onClick = onCancel, enabled = !state.loading) {
-        Text("Wróć do logowania lub rejestracji")
+        Icon(Icons.Default.Close, contentDescription = "Wróć do logowania lub rejestracji")
     }
 }

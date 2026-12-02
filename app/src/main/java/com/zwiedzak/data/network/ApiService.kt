@@ -13,12 +13,23 @@ import com.zwiedzak.data.model.CategoriesResponse
 import com.zwiedzak.data.model.CreatePlaceRequest
 import com.zwiedzak.data.model.SubmitRatingRequest
 import com.zwiedzak.data.model.UpdateVisitStatusRequest
+import com.zwiedzak.data.model.TravelGroup
+import com.zwiedzak.data.model.GroupsResponse
+import com.zwiedzak.data.model.CreateGroupRequest
+import com.zwiedzak.data.model.GroupMembersResponse
+import com.zwiedzak.data.model.GroupInvitation
+import com.zwiedzak.data.model.InvitationRequest
+import com.zwiedzak.data.model.InvitationPreview
+import com.zwiedzak.data.model.AcceptedInvitation
+import com.zwiedzak.data.model.GroupMessageRequest
+import com.zwiedzak.data.model.GroupActionResponse
 import okhttp3.MultipartBody
 import okhttp3.RequestBody
 import okhttp3.ResponseBody
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET
+import retrofit2.http.DELETE
 import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.Part
@@ -28,6 +39,35 @@ import retrofit2.http.PATCH
 import retrofit2.http.Query
 
 interface ApiService {
+    @GET("api/v1/groups")
+    suspend fun getGroups(): GroupsResponse
+
+    @POST("api/v1/groups")
+    suspend fun createGroup(@Body request: CreateGroupRequest): TravelGroup
+
+    @DELETE("api/v1/groups/{id}")
+    suspend fun deleteGroup(@Path("id") id: String): Response<Unit>
+
+    @GET("api/v1/groups/{id}/members")
+    suspend fun getGroupMembers(@Path("id") id: String): GroupMembersResponse
+
+    @DELETE("api/v1/groups/{id}/members/{memberId}")
+    suspend fun removeGroupMember(@Path("id") id: String, @Path("memberId") memberId: String): GroupActionResponse
+
+    @POST("api/v1/groups/{id}/invitations")
+    suspend fun createGroupInvitation(@Path("id") id: String): GroupInvitation
+
+    @POST("api/v1/group-invitations/preview")
+    suspend fun previewGroupInvitation(@Body request: InvitationRequest): InvitationPreview
+
+    @POST("api/v1/group-invitations/accept")
+    suspend fun acceptGroupInvitation(@Body request: InvitationRequest): AcceptedInvitation
+
+    @POST("api/v1/groups/{id}/members/{memberId}/message")
+    suspend fun sendGroupMessage(
+        @Path("id") id: String, @Path("memberId") memberId: String, @Body request: GroupMessageRequest
+    ): GroupActionResponse
+
     @GET("api/v1/categories")
     suspend fun getCategories(): CategoriesResponse
 

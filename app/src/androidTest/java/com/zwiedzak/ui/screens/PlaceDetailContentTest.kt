@@ -44,7 +44,7 @@ class PlaceDetailContentTest {
                 onEdit = { editClicks++ })
         }
 
-        compose.onNodeWithText("Edytuj miejsce").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Edytuj miejsce").assertIsDisplayed()
         compose.onNodeWithText("Edycja miejsca").assertDoesNotExist()
         compose.onNodeWithText("Odwiedzone · nie wracam").performScrollTo().assertHasNoClickAction()
         compose.onNodeWithText("Nocleg: Tak").performScrollTo().assertIsDisplayed()
@@ -54,8 +54,8 @@ class PlaceDetailContentTest {
         compose.onNodeWithText("Opis miejsca").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Współrzędne geograficzne").performScrollTo().assertHasClickAction()
         compose.onNodeWithText("Oznacz jako odwiedzone").assertDoesNotExist()
-        compose.onNodeWithText("Zapisz ocenę").assertDoesNotExist()
-        compose.onNodeWithText("Edytuj miejsce").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Zapisz ocenę").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Edytuj miejsce").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(1, editClicks) }
     }
 
@@ -65,7 +65,7 @@ class PlaceDetailContentTest {
             PlaceDetailContent(place, false, true, PlaceDetailsState.Success(place), PlaceActionState.Idle, {})
         }
 
-        compose.onNodeWithText("Edytuj miejsce").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Edytuj miejsce").assertDoesNotExist()
         compose.onNodeWithContentDescription("Otwórz zdjęcie 1").assertDoesNotExist()
         compose.onNodeWithText("Odwiedzone · nie wracam").assertDoesNotExist()
         compose.onNodeWithText("Ostatnia wizyta:", substring = true).assertDoesNotExist()

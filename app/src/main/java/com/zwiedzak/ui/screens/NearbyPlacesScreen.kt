@@ -12,16 +12,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -62,6 +66,7 @@ fun NearbyPlacesScreen(
     onRadiusChange: (Int) -> Unit,
     onPlaceClick: (Place) -> Unit,
     onAuthClick: () -> Unit,
+    onGroupsClick: () -> Unit,
     onMapClick: () -> Unit,
     onShowSearchResultsMap: (List<Place>) -> Unit
 ) {
@@ -300,13 +305,15 @@ fun NearbyPlacesScreen(
                                 viewModel.fetchLocationAndPlaces(context, radiusKm * 1000)
                             }
                         }) {
-                            Text("Spróbuj ponownie")
+                            Icon(Icons.Default.Refresh, contentDescription = "Spróbuj ponownie")
                         }
                         if (isSearchActive) {
                             TextButton(onClick = {
                                 hasAppliedSearch = false
                                 viewModel.clearSearch()
-                            }) { Text("Wróć do filtrów") }
+                            }) {
+                                Icon(Icons.Default.Search, contentDescription = "Wróć do filtrów")
+                            }
                         }
                     }
                 }
@@ -373,7 +380,7 @@ fun NearbyPlacesScreen(
                                         color = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                     TextButton(onClick = { showProfileDialog = true }) {
-                                        Text("Moje konto")
+                                        Icon(Icons.Default.AccountCircle, contentDescription = "Moje konto")
                                     }
                                 }
                             }
@@ -565,7 +572,7 @@ fun NearbyPlacesScreen(
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 4.dp)
                         ) {
-                            Text("Pokaż")
+                            Icon(Icons.Default.Search, contentDescription = "Pokaż wyniki")
                         }
 
                         Row(
@@ -584,16 +591,13 @@ fun NearbyPlacesScreen(
                                 TextButton(
                                     onClick = { onShowSearchResultsMap(filteredPlaces) }
                                 ) {
-                                    Text("Pokaż na mapie")
+                                    Icon(Icons.Default.Map, contentDescription = "Pokaż wyniki na mapie")
                                 }
                             }
                             TextButton(onClick = { sortAscending = !sortAscending }) {
-                                Text(
-                                    if (sortAscending) {
-                                        "Nazwa A–Z"
-                                    } else {
-                                        "Nazwa Z–A"
-                                    }
+                                Icon(
+                                    Icons.Default.SwapVert,
+                                    contentDescription = if (sortAscending) "Sortuj nazwę Z–A" else "Sortuj nazwę A–Z"
                                 )
                             }
                         }
@@ -652,6 +656,9 @@ fun NearbyPlacesScreen(
                     Text("Zalogowany e-mail:", style = MaterialTheme.typography.labelMedium)
                     Text(email, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
                     Text("Twoje konto umożliwia ocenianie miejsc, dodawanie zdjęć oraz zapisywanie do własnej listy.", style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { showProfileDialog = false; onGroupsClick() }) {
+                        Icon(Icons.Default.Group, contentDescription = "Moje grupy")
+                    }
                 }
             },
             confirmButton = {
@@ -661,12 +668,16 @@ fun NearbyPlacesScreen(
                         showProfileDialog = false
                     }
                 ) {
-                    Text("Wyloguj się", color = MaterialTheme.colorScheme.error)
+                    Icon(
+                        Icons.AutoMirrored.Filled.Logout,
+                        contentDescription = "Wyloguj się",
+                        tint = MaterialTheme.colorScheme.error
+                    )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showProfileDialog = false }) {
-                    Text("Zamknij")
+                    Icon(Icons.Default.Close, contentDescription = "Zamknij")
                 }
             }
         )
@@ -713,7 +724,9 @@ fun NearbyPlacesScreen(
             title = { Text("Miejsce zostało dodane") },
             text = { Text(warning) },
             confirmButton = {
-                TextButton(onClick = { creationWarning = null }) { Text("Rozumiem") }
+                TextButton(onClick = { creationWarning = null }) {
+                    Icon(Icons.Default.Check, contentDescription = "Rozumiem")
+                }
             }
         )
     }
@@ -916,7 +929,7 @@ fun PermissionRequiredView(
         )
         Spacer(modifier = Modifier.height(24.dp))
         Button(onClick = onRequestPermission) {
-            Text("Zezwól na dostęp do lokalizacji")
+            Icon(Icons.Default.LocationOn, contentDescription = "Zezwól na dostęp do lokalizacji")
         }
     }
 }
@@ -941,7 +954,10 @@ fun SettingsDialog(
                 )
                 Box {
                     TextButton(onClick = { showRadiusMenu = true }) {
-                        Text("Promień wyszukiwania: $selectedRadiusKm km")
+                        Icon(
+                            Icons.Default.Settings,
+                            contentDescription = "Promień wyszukiwania: $selectedRadiusKm km"
+                        )
                     }
                     DropdownMenu(
                         expanded = showRadiusMenu,
@@ -970,12 +986,12 @@ fun SettingsDialog(
         },
         confirmButton = {
             TextButton(onClick = { onSave(selectedRadiusKm) }) {
-                Text("Zapisz")
+                Icon(Icons.Default.Check, contentDescription = "Zapisz")
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Anuluj")
+                Icon(Icons.Default.Close, contentDescription = "Anuluj")
             }
         }
     )

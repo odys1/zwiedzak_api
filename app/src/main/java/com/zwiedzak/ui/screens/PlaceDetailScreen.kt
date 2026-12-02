@@ -14,6 +14,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -127,10 +130,12 @@ fun PlaceDetailScreen(
             confirmButton = {
                 TextButton(onClick = {
                     placeActionsViewModel.updateVisitStatus(uncertainVisit.placeId, uncertainVisit.status)
-                }) { Text("Zapisz ponownie") }
+                }) { Icon(Icons.Default.Refresh, contentDescription = "Zapisz ponownie") }
             },
             dismissButton = {
-                TextButton(onClick = placeActionsViewModel::clearState) { Text("Nie ponawiaj") }
+                TextButton(onClick = placeActionsViewModel::clearState) {
+                    Icon(Icons.Default.Close, contentDescription = "Nie ponawiaj")
+                }
             }
         )
     }
@@ -199,7 +204,7 @@ internal fun PlaceDetailContent(
                 onClick = onEdit,
                 enabled = detailsLoaded
             ) {
-                Text("Edytuj miejsce")
+                Icon(Icons.Default.Edit, contentDescription = "Edytuj miejsce")
             }
         }
 

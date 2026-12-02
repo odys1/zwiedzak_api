@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Explore
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -289,7 +290,10 @@ fun MapPlacesScreen(
                     if (!showSearchResults) {
                         Box {
                             TextButton(onClick = { showDiameterMenu = true }) {
-                                Text("Promień $radiusKm km")
+                                Icon(
+                                    Icons.Default.Settings,
+                                    contentDescription = "Promień wyszukiwania: $radiusKm km"
+                                )
                             }
                             DropdownMenu(
                                 expanded = showDiameterMenu,

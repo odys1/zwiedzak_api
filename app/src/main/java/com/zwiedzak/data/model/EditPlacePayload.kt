@@ -32,5 +32,5 @@ internal fun editPlacePayload(
         } else if (request.visited != original.visitState.isVisited) {
             addProperty("visited", request.visited)
         }
-        if (size() == 0) addProperty("name", request.name)
+        if (size() == 0) addProperty("addToGroup", true)
     }

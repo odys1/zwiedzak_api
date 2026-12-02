@@ -10,6 +10,8 @@ data class TokenSnapshot(val token: String, val generation: Long)
 interface SessionAccess {
     fun tokenSnapshot(): TokenSnapshot?
     fun expireIfCurrent(snapshot: TokenSnapshot)
+    fun activeGroupId(): String? = null
+    fun groupAccessDenied(snapshot: TokenSnapshot, groupId: String) {}
 }
 
 class AuthTokenManager(context: Context) : SessionAccess {
@@ -18,10 +20,19 @@ class AuthTokenManager(context: Context) : SessionAccess {
     private var generation = 0L
     private val _sessionExpired = MutableStateFlow(false)
     val sessionExpired = _sessionExpired.asStateFlow()
+    private val _activeGroup = MutableStateFlow(prefs.getString(KEY_GROUP, null))
+    val activeGroup = _activeGroup.asStateFlow()
+    private val _groupAccessLost = MutableStateFlow(false)
+    val groupAccessLost = _groupAccessLost.asStateFlow()
 
     @Synchronized
     fun saveToken(token: String, email: String? = null) {
         generation++
+        if (email != null && !email.equals(getEmail(), ignoreCase = true)) {
+            prefs.edit().remove(KEY_GROUP).apply()
+            _activeGroup.value = null
+            _groupAccessLost.value = false
+        }
         prefs.edit().apply {
             putString(KEY_TOKEN, token)
             email?.let { putString(KEY_EMAIL, it) }
@@ -44,6 +55,8 @@ class AuthTokenManager(context: Context) : SessionAccess {
     fun clear() {
         generation++
         prefs.edit().clear().apply()
+        _activeGroup.value = null
+        _groupAccessLost.value = false
         _sessionExpired.value = false
     }
 
@@ -56,7 +69,31 @@ class AuthTokenManager(context: Context) : SessionAccess {
         if (snapshot != tokenSnapshot()) return
         generation++
         prefs.edit().clear().apply()
+        _activeGroup.value = null
+        _groupAccessLost.value = false
         _sessionExpired.value = true
+    }
+
+    @Synchronized
+    fun setActiveGroup(groupId: String?) {
+        prefs.edit().apply {
+            if (groupId == null) remove(KEY_GROUP) else putString(KEY_GROUP, groupId)
+            apply()
+        }
+        _activeGroup.value = groupId
+    }
+
+    override fun activeGroupId(): String? = _activeGroup.value
+
+    @Synchronized
+    override fun groupAccessDenied(snapshot: TokenSnapshot, groupId: String) {
+        if (snapshot != tokenSnapshot() || _activeGroup.value != groupId) return
+        setActiveGroup(null)
+        _groupAccessLost.value = true
+    }
+
+    fun acknowledgeGroupAccessLost() {
+        _groupAccessLost.value = false
     }
 
     @Synchronized
@@ -71,6 +108,7 @@ class AuthTokenManager(context: Context) : SessionAccess {
     companion object {
         private const val KEY_TOKEN = "access_token"
         private const val KEY_EMAIL = "user_email"
+        private const val KEY_GROUP = "active_group_id"
 
         @Volatile
         private var INSTANCE: AuthTokenManager? = null
